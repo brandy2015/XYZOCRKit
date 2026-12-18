@@ -1,5 +1,6 @@
  
 import Foundation
+import UIKit
 import RxSwift
 import RxCocoa
 import Alamofire
@@ -70,40 +71,21 @@ class ViewModel_AliBailian_OCR {
             "Authorization": "Bearer \(dashScopeAPIKey)",
             "Content-Type": "application/json"
         ]
-        let requestBody: [String: Any] = [
-            "model": "qwen-vl-ocr-latest",
-            "messages": [
-                [
-                    "role": "user",
-                    "content": [
-                        [
-                            "type": "image_url",
-                            "image_url": imageURL,
-                            "min_pixels": 3136,
-                            "max_pixels": 6422528
-                        ],
-                        [
-                            "type": "text",
-                            "text": """
-                                    请提取图片中所有文字
-                                    """
-
-                        ]
-                    ]
-                ]
-            ]
+        let imageContent: Parameters = [
+            "type": "image_url", "image_url": imageURL, "min_pixels": 3136, "max_pixels": 6422528
         ]
-        
+        let instruction: Parameters = ["type": "text", "text": "请提取图片中所有文字"]
+        let message: Parameters = ["role": "user", "content": [imageContent, instruction]]
+        let requestBody: Parameters = ["model": "qwen-vl-ocr-latest", "messages": [message]]
+
         return Observable.create { observer in
             let req = AF.request(url, method: .post, parameters: requestBody, encoding: JSONEncoding.default, headers: headers)
                 .validate()
                 .responseData { response in
                     
-                    print("xxxx",response)
                     switch response.result {
                     case .success(let data):
                         if let text = ViewModel_AliBailian_OCR.parseAliOCRResponse(data: data) {
-                            print("xxxx", text)
                             observer.onNext(.success(text))
                         } else {
                             observer.onNext(.failure(.decodeFailed))
@@ -142,7 +124,6 @@ class ViewModel_AliBailian_OCR {
             return nil
         }
         
-        print("obj",obj)
         return text
     }
 }

@@ -10,6 +10,109 @@ import Foundation
 import UIKit
 import RxSwift
 import CommonCrypto
+#if SWIFT_PACKAGE
+import AWSTextract
+import AWSSDKIdentity
+
+/// A host-supplied temporary AWS session. Do not embed keys in an app.
+public enum XYZOCRTextract {
+    public typealias CredentialProvider = @Sendable () async throws -> AWSCredentialIdentity
+    fileprivate static var configuration: TextractConfiguration?
+
+    public static func configure(
+        region: String = "ap-southeast-1",
+        temporaryCredentials: @escaping CredentialProvider
+    ) {
+        configuration = TextractConfiguration(region: region, credentials: temporaryCredentials)
+    }
+
+    public static func clearConfiguration() {
+        configuration = nil
+    }
+}
+
+private struct TextractConfiguration: Sendable {
+    let region: String
+    let credentials: XYZOCRTextract.CredentialProvider
+}
+
+nonisolated enum TextractSPMTransport {
+    struct TextBlock: Sendable {
+        let type: String?
+        let text: String?
+        let identifier: String?
+        let confidence: Double?
+    }
+
+    enum ConfigurationError: Error {
+        case notConfigured
+        case invalidImage
+        case temporaryCredentialsRequired
+    }
+
+    fileprivate static func recognize(_ data: Data, configuration: TextractConfiguration?) -> Observable<[String: Any]> {
+        guard let configuration else { return .error(ConfigurationError.notConfigured) }
+        return Observable.deferred {
+            let response = AsyncThrowingStream<[TextBlock], Error> { continuation in
+                let task = Task {
+                    do {
+                        let identity = try await configuration.credentials()
+                        guard let token = identity.sessionToken, !token.isEmpty else {
+                            throw ConfigurationError.temporaryCredentialsRequired
+                        }
+                        try Task.checkCancellation()
+                        let resolver = StaticAWSCredentialIdentityResolver(identity)
+                        let config = try await TextractClient.TextractClientConfig(
+                            awsCredentialIdentityResolver: resolver,
+                            ignoreConfiguredEndpointURLs: true, region: configuration.region
+                        )
+                        let client = TextractClient(config: config)
+                        let output = try await client.detectDocumentText(
+                            input: DetectDocumentTextInput(document: .init(bytes: data))
+                        )
+                        try Task.checkCancellation()
+                        let blocks = (output.blocks ?? []).map {
+                            TextBlock(type: $0.blockType?.rawValue, text: $0.text,
+                                      identifier: $0.id, confidence: $0.confidence.map(Double.init))
+                        }
+                        continuation.yield(blocks)
+                        continuation.finish()
+                    } catch {
+                        continuation.finish(throwing: error)
+                    }
+                }
+                continuation.onTermination = { _ in task.cancel() }
+            }
+            return response.asObservable()
+                .observe(on: MainScheduler.instance)
+                .map { self.dictionary(for: $0) }
+        }
+    }
+
+    static func dictionary(for blocks: [TextBlock]) -> [String: Any] {
+        ["Blocks": blocks.map { block -> [String: Any] in
+            var value: [String: Any] = [:]
+            value["BlockType"] = block.type
+            value["Text"] = block.text
+            value["Id"] = block.identifier
+            value["Confidence"] = block.confidence
+            return value
+        }]
+    }
+}
+
+class AWSTextractService {
+    // SwiftPM hosts configure Textract through XYZOCRTextract.configure.
+    static func SetUpAWSTextractService() {}
+
+    func recognizeText(image: UIImage?) -> Observable<[String: Any]> {
+        guard let data = image?.jpegData(compressionQuality: 0.8) else {
+            return .error(TextractSPMTransport.ConfigurationError.invalidImage)
+        }
+        return TextractSPMTransport.recognize(data, configuration: XYZOCRTextract.configuration)
+    }
+}
+#else
 import AWSCore
 import AWSTextract
 
@@ -97,8 +200,7 @@ class AWSTextractService {
         }
     }
 }
-  
-
+#endif
 
 extension AWSTextractService {
     /// 提取所有Block的Text字段，拼接为完整字符串，只保留第一次出现，自动去重

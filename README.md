@@ -127,4 +127,7 @@ MIT
 ---
 
 欢迎贡献和反馈，开源社区共建！
- 
+
+## SwiftPM / SPM
+
+iOS/iPadOS 18+，Swift 6。Xcode 添加 `https://github.com/brandy2015/XYZOCRKit.git`，选择 `spm-ios18` 分支和 `XYZOCRKit` 产品。[完整说明](SPM_SUPPORT.md)。

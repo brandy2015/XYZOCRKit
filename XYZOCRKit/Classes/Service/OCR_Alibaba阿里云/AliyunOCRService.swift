@@ -28,11 +28,11 @@ class AliyunOCRService {
                     "language": "sx"
                 ]
             ]
-            let bodyData = try! JSONSerialization.data(withJSONObject: bodyDict, options: [])
-            if let bodyStr = String(data: bodyData, encoding: .utf8) {
-                print("Request Body JSON:\n\(bodyStr)")
+            guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict) else {
+                observer.onError(NSError(domain: "请求序列化失败", code: -5))
+                return Disposables.create()
             }
-            
+
             var request = URLRequest(url: self.url)
             request.httpMethod = "POST"
             request.setValue("APPCODE \(Self.AppCode)", forHTTPHeaderField: "Authorization")
@@ -40,14 +40,14 @@ class AliyunOCRService {
             request.httpBody = bodyData
             
             let task = URLSession.shared.dataTask(with: request) { data, response, error in
-                self.handleNetworkResponse(data: data, response: response, error: error, observer: observer)
+                Self.handleNetworkResponse(data: data, response: response, error: error, observer: observer)
             }
             task.resume()
             return Disposables.create { task.cancel() }
         }
     }
     
-    private func handleNetworkResponse(
+    private nonisolated static func handleNetworkResponse(
         data: Data?,
         response: URLResponse?,
         error: Error?,
@@ -66,11 +66,6 @@ class AliyunOCRService {
             print("No data received from server.")
             observer.onError(NSError(domain: "无数据", code: -2))
             return
-        }
-        if let responseString = String(data: data, encoding: .utf8) {
-            print("Server response string: \(responseString)")
-        } else {
-            print("Unable to convert server response data to string.")
         }
         do {
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -96,11 +91,6 @@ class AliyunOCRService {
                 observer.onError(NSError(domain: msg, code: -4))
             }
         } catch {
-            if let responseString = String(data: data, encoding: .utf8) {
-                print("JSON parsing error: \(error.localizedDescription), response: \(responseString)")
-            } else {
-                print("JSON parsing error: \(error.localizedDescription), unable to convert response data to string.")
-            }
             observer.onError(error)
         }
     }
