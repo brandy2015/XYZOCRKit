@@ -1,6 +1,5 @@
 # Remaining checks
 
-- [ ] Verify Textract end-to-end with a permitted sandbox account and a synthetic image; configure short-lived credentials per host; verify privacy disclosure and data region before shipping.
-- [ ] Verify iOS 18 physical device, original CocoaPods host, hosted CI and signed archive before stable release.
-
-- [ ] Run the opt-in Textract sandbox test using a short-lived, least-privilege session. Promote only after it passes.
+- [x] SwiftPM iOS 18 target and Swift 6 consumer build; SDK transport, dictionary compatibility, and configuration refusal verified offline.
+- [ ] Deferred: verify Textract end-to-end with an authorized short-lived sandbox session and a synthetic image. Verify app IAM permissions, region, and privacy disclosure before shipping the Textract integration.
+- [ ] iOS 18 physical-device and signed downstream app checks.

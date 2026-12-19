@@ -1,5 +1,3 @@
-# XYZOCRKit migration
+# XYZOCRKit maintenance
 
-Branch spm-ios18. SPM 改用 AWS SDK for Swift 1.8.51 的 Textract，保留 OCR 字典输出与 RxSwift。宿主必须显式提供带 session token 的短期凭证。Podspec 和旧安装通道保留。
-
-Evidence and installation: [SPM_SUPPORT.md](SPM_SUPPORT.md).
+Use SwiftPM on main; historical CocoaPods releases and tags are preserved but not maintained. Minimum iOS/iPadOS 18 and Swift 6 language mode. AWS uses the pinned official Textract SDK with host-supplied temporary sessions. Offline tests passed on the M6-2 and Mac mini M4. Live Textract was deliberately deferred and is not verified. Do not log credentials or customer images; use the opt-in synthetic-image sandbox test when approved.

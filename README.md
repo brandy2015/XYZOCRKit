@@ -3,6 +3,9 @@
 
 # XYZOCRKit
 
+> **当前维护版本：SwiftPM（`main`）**。最低 iOS/iPadOS 18，Swift 6。AWS Textract 的在线请求尚未验证；已通过离线 SDK 测试。详见 [SwiftPM 支持](SPM_SUPPORT.md)。
+
+
 轻量级、易扩展的 iOS OCR 工具库（开源 Pod）
 
 ---
@@ -18,7 +21,7 @@ XYZOCRKit 提供 OCR（光学字符识别）相关的高效 API，专为 iOS 应
 - 🚀 高效本地图片转文字识别
 - 🛡 防御性图片安全检测
 - 🛠 简洁 API，易于集成与扩展
-- 📦 支持 CocoaPods 公共源一键集成
+- 📦 仅维护 Swift Package Manager；旧 CocoaPods 版本仍可使用，不再更新
 
 --- 
 ### 支持的平台
@@ -39,6 +42,8 @@ XYZOCRKit 提供 OCR（光学字符识别）相关的高效 API，专为 iOS 应
 
  
 ## 安装
+
+新项目使用 SwiftPM（见下文）。旧 CocoaPods 指引仅保留作历史参考。
 
 在你的 Podfile 添加：
 
@@ -130,4 +135,4 @@ MIT
 
 ## SwiftPM / SPM
 
-iOS/iPadOS 18+，Swift 6。Xcode 添加 `https://github.com/brandy2015/XYZOCRKit.git`，选择 `spm-ios18` 分支和 `XYZOCRKit` 产品。[完整说明](SPM_SUPPORT.md)。
+iOS/iPadOS 18+，Swift 6。Xcode 添加 `https://github.com/brandy2015/XYZOCRKit.git`，选择 `main` 分支和 `XYZOCRKit` 产品。[完整说明](SPM_SUPPORT.md)。
