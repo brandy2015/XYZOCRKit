@@ -26,3 +26,11 @@ XYZOCRTextract.configure(region: "ap-southeast-1") {
 ```
 
 This package uses the AWS Swift SDK's official Smithy code-generation plug-in. Review and approve the pinned upstream plug-in in Xcode when prompted. The command-line verification reviewed the two upstream revisions and did not change global trust settings. A live AWS response, IAM permissions and application privacy configuration remain unverified.
+
+### SwiftPM 传输与 AWS 沙箱验收
+
+- 离线测试使用真实 AWS Swift SDK 的序列化、签名入口和响应解码，在进程内拦截 HTTP，不访问 AWS。检查请求地区、操作名、临时会话头、合成图片内容及响应映射；过期会话在创建客户端前被拒绝。
+- 在线验收默认禁用。仅在批准的测试账户中给 XCTest 进程注入短期 AWS 会话，并显式设置 `XYZ_TEXTRACT_SANDBOX_TEST=1`；测试仅上传一张内存中生成的 “TEST ONLY” 图片，验证真实识别内容。权限只需 `textract:DetectDocumentText`。凭证不应存入仓库、共享 Scheme、聊天或日志。
+- 只有在线用例实际通过才标记 AWS 端到端已验证。跳过不是通过；不修改 `main`，不使用正式账户或真实资料替代。
+
+- 2026-12-19: four offline tests passed on iOS 27.3, including RPCv2 CBOR request/response and expired sessions; live sandbox test skipped because no approved short-lived session was configured.

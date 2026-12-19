@@ -31,7 +31,7 @@ public enum XYZOCRTextract {
     }
 }
 
-private struct TextractConfiguration: Sendable {
+struct TextractConfiguration: Sendable {
     let region: String
     let credentials: XYZOCRTextract.CredentialProvider
 }
@@ -48,9 +48,21 @@ nonisolated enum TextractSPMTransport {
         case notConfigured
         case invalidImage
         case temporaryCredentialsRequired
+        case expiredCredentials
     }
 
-    fileprivate static func recognize(_ data: Data, configuration: TextractConfiguration?) -> Observable<[String: Any]> {
+    typealias ClientFactory = @Sendable (String, AWSCredentialIdentity) async throws -> TextractClient
+
+    static func makeClient(region: String, identity: AWSCredentialIdentity) async throws -> TextractClient {
+        let config = try await TextractClient.TextractClientConfig(
+            awsCredentialIdentityResolver: StaticAWSCredentialIdentityResolver(identity),
+            ignoreConfiguredEndpointURLs: true, region: region
+        )
+        return TextractClient(config: config)
+    }
+
+    static func recognize(_ data: Data, configuration: TextractConfiguration?,
+                          makeClient: @escaping ClientFactory = makeClient) -> Observable<[String: Any]> {
         guard let configuration else { return .error(ConfigurationError.notConfigured) }
         return Observable.deferred {
             let response = AsyncThrowingStream<[TextBlock], Error> { continuation in
@@ -60,13 +72,11 @@ nonisolated enum TextractSPMTransport {
                         guard let token = identity.sessionToken, !token.isEmpty else {
                             throw ConfigurationError.temporaryCredentialsRequired
                         }
+                        if let expires = identity.expiration, expires <= Date() {
+                            throw ConfigurationError.expiredCredentials
+                        }
                         try Task.checkCancellation()
-                        let resolver = StaticAWSCredentialIdentityResolver(identity)
-                        let config = try await TextractClient.TextractClientConfig(
-                            awsCredentialIdentityResolver: resolver,
-                            ignoreConfiguredEndpointURLs: true, region: configuration.region
-                        )
-                        let client = TextractClient(config: config)
+                        let client = try await makeClient(configuration.region, identity)
                         let output = try await client.detectDocumentText(
                             input: DetectDocumentTextInput(document: .init(bytes: data))
                         )
